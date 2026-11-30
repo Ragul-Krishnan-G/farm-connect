@@ -1,0 +1,43 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: farmconnect-mysql
+    environment:
+      MYSQL_DATABASE: farmconnect
+      MYSQL_USER: farmuser
+      MYSQL_PASSWORD: farmsecret
+      MYSQL_ROOT_PASSWORD: rootsecret
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootsecret"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: farmconnect-api
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/farmconnect?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: farmuser
+      SPRING_DATASOURCE_PASSWORD: farmsecret
+      APP_CORS_ORIGINS: http://localhost:4200
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    container_name: farmconnect-ui
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
+volumes:
+  mysql_data:
